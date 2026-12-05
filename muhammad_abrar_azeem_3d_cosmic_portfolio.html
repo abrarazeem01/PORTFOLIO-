@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Muhammad Abrar Azeem — 3D Cosmic Universe</title>
+  <meta name="description" content="Muhammad Abrar Azeem — Co-Lead Web Dev @ GDGOC LGU, Huawei Certified (HCAI), Final Year SE UnderGrad." />
+
+  <!-- Editorial Luxury & Technical Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --bg-void: #030305;
+      --gold-primary: #d4af37;
+      --gold-soft: #f3e7cf;
+      --silver-starlight: #e2e8f0;
+      --royal-accent: #3b82f6;
+      --glass-panel: rgba(8, 10, 16, 0.72);
+      --border-gold: rgba(212, 175, 55, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: var(--silver-starlight);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    .font-editorial { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    /* Fullscreen 3D Canvas */
+    #universe-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      display: block;
+    }
+
+    /* Atmospheric Cinema Vignette & Mist Rim */
+    .cinema-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 48%, transparent 36%, rgba(3, 3, 5, 0.84) 100%),
+        linear-gradient(180deg, rgba(3, 3, 5, 0.72) 0%, transparent 16%, transparent 80%, rgba(3, 3, 5, 0.9) 100%);
+    }
+
+    /* Top Minimal Navigation */
+    .hud-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .hud-header > * {
+      pointer-events: auto;
+    }
+
+    @media (max-width: 768px) {
+      .hud-header {
+        padding: 0.9rem 1rem;
+      }
+    }
+
+    .nav-pill-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(226, 232, 240, 0.58);
+      padding: 0.35rem 0.6rem;
+      border-radius: 9999px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      background: transparent;
+      border: 1px solid transparent;
+    }
+
+    .nav-pill-btn:hover {
+      color: var(--gold-soft);
+    }
+
+    .nav-pill-btn.active {
+      color: var(--gold-primary);
+      border-color: rgba(212, 175, 55, 0.38);
+      background: rgba(212, 175, 55, 0.08);
+    }
+
+    /* Spatial Zone HUD Container */
+    .zone-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 5rem 2.25rem 4.25rem;
+    }
+
+    @media (max-width: 768px) {
+      .zone-layer {
+        padding: 4.25rem 1.15rem 3.75rem;
+      }
+    }
+
+    .zone-layer.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .zone-layer.active .interactive-el {
+      pointer-events: auto;
+    }
+
+    /* Hero Portrait Cutout Silhouette */
+    .portrait-stage {
+      position: relative;
+      width: min(330px, 72vw);
+      height: min(430px, 53vh);
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(22px) scale(0.96);
+      transition: opacity 1.3s ease 1.35s, transform 1.3s cubic-bezier(0.16, 1, 0.3, 1) 1.35s;
+    }
+
+    .zone-layer.active .portrait-stage {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .portrait-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      border-radius: 180px 180px 0 0;
+      filter: contrast(1.07) brightness(0.96) saturate(0.95);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 64%, rgba(0,0,0,0.45) 86%, rgba(0,0,0,0) 100%);
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 64%, rgba(0,0,0,0.45) 86%, rgba(0,0,0,0) 100%);
+    }
+
+    /* Obsidian Glass Card */
+    .obsidian-glass {
+      background: linear-gradient(155deg, rgba(13, 16, 25, 0.78) 0%, rgba(5, 6, 10, 0.88) 100%);
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(243, 231, 207, 0.14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    /* Micro Labels */
+    .micro-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold-primary);
+    }
+
+    /* Tech Chip */
+    .star-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      letter-spacing: 0.1em;
+      padding: 0.36rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      background: rgba(10, 12, 19, 0.72);
+      color: var(--silver-starlight);
+      transition: all 0.25s ease;
+    }
+
+    .star-chip.highlighted, .star-chip:hover {
+      border-color: var(--gold-primary);
+      background: rgba(212, 175, 55, 0.16);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.22);
+    }
+
+    /* Certification Horizontal Arc Track */
+    .cert-arc-track {
+      display: flex;
+      gap: 1.15rem;
+      overflow-x: auto;
+      padding: 1rem 0.5rem 1.5rem;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    .cert-arc-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cert-card-3d {
+      flex: 0 0 265px;
+      scroll-snap-align: center;
+      border-radius: 14px;
+      padding: 1.35rem;
+      background: linear-gradient(160deg, rgba(16, 19, 29, 0.85) 0%, rgba(6, 7, 11, 0.94) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(12px);
+      transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .cert-card-3d:hover {
+      transform: translateY(-6px) scale(1.02);
+      border-color: var(--gold-primary);
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.94), 0 0 26px rgba(212, 175, 55, 0.2);
+    }
+
+    .cert-card-3d.huawei-gold {
+      border: 1px solid rgba(212, 175, 55, 0.72);
+      background: linear-gradient(160deg, rgba(42, 33, 14, 0.9) 0%, rgba(8, 9, 14, 0.96) 100%);
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.92), 0 0 34px rgba(212, 175, 55, 0.28);
+    }
+
+    /* Bottom Progress Rail */
+    .flight-progress-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #3b82f6, #d4af37, #f3e7cf);
+      z-index: 50;
+      transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Cosmic Universe Canvas -->
+  <canvas id="universe-canvas"></canvas>
+  <div class="cinema-overlay"></div>
+
+  <!-- Top Navigation HUD -->
+  <header class="hud-header">
+    <button onclick="flyToZone(0)" class="font-cinzel text-lg sm:text-xl tracking-[0.2em] text-[#f3e7cf] hover:text-[#d4af37] transition cursor-pointer">
+      A.
+    </button>
+
+    <nav class="hidden md:flex items-center gap-1.5 bg-[#07090e]/70 border border-[#d4af37]/20 rounded-full px-3 py-1.5 backdrop-blur-md">
+      <button class="nav-pill-btn active" data-zone="0" onclick="flyToZone(0)">Hero</button>
+      <button class="nav-pill-btn" data-zone="1" onclick="flyToZone(1)">Overview</button>
+      <button class="nav-pill-btn" data-zone="2" onclick="flyToZone(2)">Projects</button>
+      <button class="nav-pill-btn" data-zone="3" onclick="flyToZone(3)">Toolkit</button>
+      <button class="nav-pill-btn" data-zone="4" onclick="flyToZone(4)">Metrics</button>
+      <button class="nav-pill-btn" data-zone="5" onclick="flyToZone(5)">Journey</button>
+      <button class="nav-pill-btn" data-zone="6" onclick="flyToZone(6)">Certs</button>
+      <button class="nav-pill-btn" data-zone="7" onclick="flyToZone(7)">Contact</button>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <label for="portrait-file-input" class="font-mono-code text-[10px] uppercase tracking-widest px-3 py-1.5 rounded-full border border-[#d4af37]/35 bg-[#080a10]/80 text-[#f3e7cf] hover:border-[#d4af37] transition cursor-pointer">
+        Upload Photo
+      </label>
+      <input id="portrait-file-input" type="file" accept="image/*" class="hidden" />
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- ZONE 0: OPENING PARTICLE MORPH ('PORTFOLIO' -> 'ABRAR AZEEM') + PORTRAIT -->
+  <!-- ======================================================================= -->
+  <section id="zone-0" class="zone-layer active justify-between">
+    <div class="w-full max-w-7xl mx-auto flex items-center justify-between pt-2">
+      <span class="micro-label">00 / COSMIC UNIVERSE</span>
+      <button id="replay-morph-btn" class="interactive-el font-mono-code text-[10px] uppercase tracking-widest px-3 py-1 rounded-full border border-[#d4af37]/25 bg-[#080a10]/65 text-[#e2e8f0]/75 hover:border-[#d4af37] hover:text-[#f3e7cf] transition cursor-pointer">
+        Morph: <span id="morph-word-indicator">ABRAR AZEEM</span>
+      </button>
+    </div>
+
+    <!-- Portrait Cutout Emerging Behind Cosmic Mist & Particle Dust -->
+    <div class="relative w-full max-w-4xl mx-auto my-auto flex flex-col items-center justify-center">
+      <div class="portrait-stage interactive-el">
+        <img
+          id="hero-portrait-img"
+          src="./profile.jpg"
+          alt="Muhammad Abrar Azeem"
+          class="portrait-photo"
+          onerror="this.style.display='none'; document.getElementById('portrait-fallback').classList.remove('hidden');"
+        />
+        <div id="portrait-fallback" class="hidden w-60 h-76 rounded-t-full border border-[#d4af37]/30 bg-gradient-to-b from-[#111522]/80 to-transparent backdrop-blur-md flex flex-col items-center justify-center text-center p-5">
+          <span class="font-cinzel text-4xl text-[#d4af37] mb-2">AA</span>
+          <span class="font-mono-code text-[10px] text-[#e2e8f0]/70 leading-relaxed">
+            Place <strong class="text-[#f3e7cf]">profile.jpg</strong> in folder or click <strong class="text-[#d4af37]">Upload Photo</strong>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Left (Exact 3 Separate Lines) & Bottom Right ('LGU • 2023 – Present') -->
+    <div class="w-full max-w-7xl mx-auto pt-4 border-t border-[#d4af37]/20 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+      <div class="space-y-1">
+        <p class="text-xs sm:text-sm font-medium tracking-wide text-[#f3e7cf]">
+          Co-Lead Web Dev @ GDGOC LGU
+        </p>
+        <p class="text-xs sm:text-sm font-medium tracking-wide text-[#d4af37]">
+          Huawei Certified (HCAI)
+        </p>
+        <p class="text-xs sm:text-sm font-normal tracking-wide text-[#e2e8f0]/80">
+          Final Year SE UnderGrad
+        </p>
+      </div>
+
+      <div class="hidden lg:flex items-center gap-2.5 text-[#d4af37]/75">
+        <span class="font-mono-code text-[10px] uppercase tracking-[0.22em]">Scroll or Use Arrows to Fly</span>
+        <span class="w-7 h-[1px] bg-[#d4af37]/45"></span>
+      </div>
+
+      <div class="sm:text-right">
+        <span class="micro-label text-[9px] block mb-1">LAHORE GARRISON UNIVERSITY</span>
+        <p class="font-cinzel text-xs sm:text-sm tracking-[0.16em] text-[#f3e7cf]">
+          LGU &bull; 2023 &ndash; Present
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- ZONE 1: GOLDEN ECLIPSE & CORE STATS + 6-SEMESTER SGPA BREAKDOWN         -->
+  <!-- ======================================================================= -->
+  <section id="zone-1" class="zone-layer items-center text-center">
+    <div class="max-w-4xl mx-auto interactive-el">
+      <span class="micro-label block mb-4">01 / GOLDEN ECLIPSE &amp; OVERVIEW</span>
+      <h1 class="font-editorial text-3xl sm:text-5xl md:text-[3.35rem] font-light leading-[1.15] text-[#f3e7cf]">
+        Architecting <span class="italic text-[#d4af37]">intelligent AI pipelines</span>,
+        resilient MERN platforms, and <span class="italic text-[#d4af37]">spatial web interfaces.</span>
+      </h1>
+
+      <!-- 3 Animated Metrics -->
+      <div class="mt-9 pt-7 border-t border-[#d4af37]/20 grid grid-cols-3 gap-4 sm:gap-8 max-w-2xl mx-auto">
+        <div>
+          <div id="stat-sgpa" class="font-cinzel text-3xl sm:text-5xl text-[#f3e7cf]">3.63</div>
+          <div class="micro-label text-[9px] mt-1.5">Peak SGPA &bull; LGU</div>
+        </div>
+        <div class="border-x border-[#d4af37]/20 px-2">
+          <div id="stat-projects" class="font-cinzel text-3xl sm:text-5xl text-[#d4af37]">20+</div>
+          <div class="micro-label text-[9px] mt-1.5">Delivered Projects</div>
+        </div>
+        <div>
+          <div id="stat-roles" class="font-cinzel text-3xl sm:text-5xl text-[#f3e7cf]">06</div>
+          <div class="micro-label text-[9px] mt-1.5">Internships &amp; Roles</div>
+        </div>
+      </div>
+
+      <!-- Interactive 6-Semester LGU Result Card Strip -->
+      <div class="mt-8 obsidian-glass rounded-xl p-4 sm:p-5 text-left">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#d4af37]/15">
+          <span class="font-mono-code text-[10px] tracking-widest text-[#d4af37] uppercase">
+            LGU BS-SE Academic Record &bull; Roll No: Fa-2023/BS-SE/187
+          </span>
+          <span class="font-mono-code text-[10px] text-[#e2e8f0]/75">6 Semesters Verified</span>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+          <div class="p-2.5 rounded-lg bg-[#05060a]/80 border border-[#d4af37]/15">
+            <div class="font-mono-code text-[9px] text-[#e2e8f0]/55">Fa-23</div>
+            <div class="font-cinzel text-lg text-[#f3e7cf]">2.88</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[#05060a]/80 border border-[#d4af37]/15">
+            <div class="font-mono-code text-[9px] text-[#e2e8f0]/55">Sp-24</div>
+            <div class="font-cinzel text-lg text-[#f3e7cf]">3.44</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[#05060a]/80 border border-[#d4af37]/15">
+            <div class="font-mono-code text-[9px] text-[#e2e8f0]/55">Fa-24</div>
+            <div class="font-cinzel text-lg text-[#f3e7cf]">3.31</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[#05060a]/80 border border-[#d4af37]/15">
+            <div class="font-mono-code text-[9px] text-[#e2e8f0]/55">Sp-25</div>
+            <div class="font-cinzel text-lg text-[#f3e7cf]">3.56</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[#d4af37]/15 border border-[#d4af37]/55">
+            <div class="font-mono-code text-[9px] text-[#d4af37]">Fa-25 &#9733;</div>
+            <div class="font-cinzel text-lg text-[#f3e7cf]">3.63</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[#05060a]/80 border border-[#d4af37]/15">
+            <div class="font-mono-code text-[9px] text-[#e2e8f0]/55">Sp-26</div>
+            <div class="font-cinzel text-lg text-[#f3e7cf]">3.45</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- ZONE 2: 3D PROJECT MONOLITHS WITH OVERHEAD VOLUMETRIC SPOTLIGHTS        -->
+  <!-- ======================================================================= -->
+  <section id="zone-2" class="zone-layer">
+    <div class="w-full max-w-7xl mx-auto interactive-el">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+        <div>
+          <span class="micro-label block mb-1.5">02 / SELECTED WORK &bull; 20+ DELIVERED SYSTEMS</span>
+          <h2 class="font-editorial text-3xl sm:text-5xl font-light text-[#f3e7cf]">
+            Flagship <span class="italic text-[#d4af37]">Monoliths</span>
+          </h2>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button id="monolith-prev" class="w-9 h-9 rounded-full border border-[#d4af37]/30 bg-[#080a10]/80 hover:border-[#d4af37] text-[#f3e7cf] transition cursor-pointer">&#8592;</button>
+          <span id="monolith-counter" class="font-mono-code text-xs tracking-widest text-[#d4af37]">01 / 08</span>
+          <button id="monolith-next" class="w-9 h-9 rounded-full border border-[#d4af37]/30 bg-[#080a10]/80 hover:border-[#d4af37] text-[#f3e7cf] transition cursor-pointer">&#8594;</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+        <!-- Interactive 3D Tilting Obsidian Monolith Card -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div id="project-monolith-card" class="obsidian-glass w-full max-w-[360px] rounded-2xl p-6 relative overflow-hidden transition-transform duration-300">
+            <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-56 h-36 bg-[#d4af37]/15 blur-2xl pointer-events-none"></div>
+
+            <div class="flex items-center justify-between text-[10px] font-mono-code tracking-widest text-[#d4af37] pb-3.5 border-b border-[#d4af37]/15">
+              <span id="mono-tag-left">01 &bull; FORENSICS</span>
+              <span id="mono-tag-right" class="px-2 py-0.5 rounded bg-[#d4af37]/15 text-[#f3e7cf]">LLM + PADDLEOCR</span>
+            </div>
+
+            <div id="mono-telemetry" class="my-4 space-y-2.5">
+              <!-- Populated dynamically -->
+            </div>
+
+            <div class="pt-3.5 border-t border-[#d4af37]/15 flex items-center justify-between">
+              <div>
+                <span class="micro-label text-[9px] block">CORE ENGINE</span>
+                <span id="mono-engine" class="text-xs font-medium text-[#f3e7cf]">Multimodal LLM + PaddleOCR</span>
+              </div>
+              <div class="w-11 h-11 rounded-full border border-[#d4af37]/50 flex flex-col items-center justify-center bg-[#d4af37]/10">
+                <span id="mono-metric" class="font-mono-code text-[11px] font-semibold text-[#f3e7cf]">99%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Project Narrative & Quick Selector -->
+        <div class="lg:col-span-7 space-y-4">
+          <span id="proj-subcat" class="micro-label text-[#d4af37]">AI ANOMALY &amp; CONTRABAND DETECTION</span>
+          <h3 id="proj-heading" class="font-cinzel text-2xl sm:text-4xl text-[#f3e7cf] tracking-wide">
+            Nexus Sentinel
+          </h3>
+          <p id="proj-body" class="text-sm sm:text-[15px] text-[#e2e8f0]/80 leading-relaxed max-w-2xl font-light">
+            AI-driven anomaly and Non-Custom Paid (NCP) contraband vehicle detection system built for Pakistani marketplaces (Facebook &amp; PakWheels), combining PaddleOCR text extraction with multimodal LLM reasoning.
+          </p>
+
+          <div id="proj-stack-chips" class="flex flex-wrap gap-2 pt-1"></div>
+
+          <div class="pt-4 border-t border-[#d4af37]/15">
+            <span class="micro-label text-[9px] block mb-2.5">INSPECT ALL 8 FLAGSHIP BUILDS</span>
+            <div id="proj-selector-pills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- ZONE 3: THE TOOLKIT — 3D GEODESIC CONSTELLATION                         -->
+  <!-- ======================================================================= -->
+  <section id="zone-3" class="zone-layer">
+    <div class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center interactive-el">
+      <div class="lg:col-span-5">
+        <span class="micro-label block mb-2">03 / GEODESIC CONSTELLATION</span>
+        <h2 class="font-editorial text-4xl sm:text-6xl font-light text-[#f3e7cf] mb-6">
+          The <span class="italic text-[#d4af37]">Toolkit</span>
+        </h2>
+
+        <div id="toolkit-cats" class="space-y-2 border-l border-[#d4af37]/25 pl-4">
+          <button data-filter="all" class="toolkit-filter-btn block text-left w-full py-1.5 text-sm font-medium text-[#d4af37] cursor-pointer">
+            00 &bull; Full Technical Constellation (26)
+          </button>
+          <button data-filter="ai" class="toolkit-filter-btn block text-left w-full py-1.5 text-sm text-[#e2e8f0]/65 hover:text-[#f3e7cf] cursor-pointer">
+            01 &bull; AI, RAG &amp; Agentic Automation
+          </button>
+          <button data-filter="frontend" class="toolkit-filter-btn block text-left w-full py-1.5 text-sm text-[#e2e8f0]/65 hover:text-[#f3e7cf] cursor-pointer">
+            02 &bull; Frontend &amp; Spatial Web
+          </button>
+          <button data-filter="backend" class="toolkit-filter-btn block text-left w-full py-1.5 text-sm text-[#e2e8f0]/65 hover:text-[#f3e7cf] cursor-pointer">
+            03 &bull; Backend &amp; Languages
+          </button>
+          <button data-filter="data" class="toolkit-filter-btn block text-left w-full py-1.5 text-sm text-[#e2e8f0]/65 hover:text-[#f3e7cf] cursor-pointer">
+            04 &bull; Databases &amp; Data Engines
+          </button>
+          <button data-filter="core" class="toolkit-filter-btn block text-left w-full py-1.5 text-sm text-[#e2e8f0]/65 hover:text-[#f3e7cf] cursor-pointer">
+            05 &bull; Core CS, SQA &amp; Tools
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7">
+        <div class="obsidian-glass rounded-2xl p-6">
+          <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-[#d4af37]/15">
+            <span class="micro-label text-[10px]">ILLUMINATED SKILL NODES</span>
+            <span id="toolkit-count-badge" class="font-mono-code text-xs text-[#d4af37]">26 NODES ACTIVE</span>
+          </div>
+          <div id="toolkit-nodes-wrap" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- ZONE 4: BY THE NUMBERS — 4 ILLUMINATED 3D ARCHITECTURAL PILLARS         -->
+  <!-- ======================================================================= -->
+  <section id="zone-4" class="zone-layer">
+    <div class="w-full max-w-6xl mx-auto interactive-el">
+      <div class="mb-8">
+        <span class="micro-label block mb-2">04 / ARCHITECTURAL PILLARS</span>
+        <h2 class="font-editorial text-4xl sm:text-6xl font-light text-[#f3e7cf]">
+          By the <span class="italic text-[#d4af37]">Numbers</span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 items-end pt-4">
+        <div class="flex flex-col items-center">
+          <span class="font-cinzel text-2xl sm:text-4xl text-[#f3e7cf] mb-3">20+</span>
+          <div class="w-full h-44 sm:h-52 rounded-t-xl border-t-2 border-x border-[#d4af37]/70 bg-gradient-to-b from-[#d4af37]/25 via-[#0b0d14]/80 to-transparent flex flex-col justify-end p-4 text-center shadow-[0_-12px_35px_rgba(212,175,55,0.18)]">
+            <span class="micro-label text-[10px] text-[#f3e7cf]">DELIVERED PROJECTS</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <span class="font-cinzel text-2xl sm:text-4xl text-[#d4af37] mb-3">3.63</span>
+          <div class="w-full h-52 sm:h-60 rounded-t-xl border-t-2 border-x border-[#f3e7cf]/80 bg-gradient-to-b from-[#d4af37]/30 via-[#0b0d14]/80 to-transparent flex flex-col justify-end p-4 text-center shadow-[0_-15px_40px_rgba(212,175,55,0.24)]">
+            <span class="micro-label text-[10px] text-[#f3e7cf]">PEAK SGPA &bull; BSSE LGU</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <span class="font-cinzel text-2xl sm:text-4xl text-[#f3e7cf] mb-3">19</span>
+          <div class="w-full h-40 sm:h-48 rounded-t-xl border-t-2 border-x border-[#d4af37]/65 bg-gradient-to-b from-[#d4af37]/22 via-[#0b0d14]/80 to-transparent flex flex-col justify-end p-4 text-center shadow-[0_-12px_32px_rgba(212,175,55,0.15)]">
+            <span class="micro-label text-[10px] text-[#f3e7cf]">VERIFIED CERTIFICATIONS</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <span class="font-cinzel text-xl sm:text-2xl text-[#d4af37] mb-3">HCAI</span>
+          <div class="w-full h-36 sm:h-44 rounded-t-xl border-t-2 border-x border-[#3b82f6]/65 bg-gradient-to-b from-[#3b82f6]/20 via-[#0b0d14]/80 to-transparent flex flex-col justify-end p-4 text-center shadow-[0_-12px_32px_rgba(59,130,246,0.18)]">
+            <span class="micro-label text-[9px] text-[#f3e7cf]">GDGOC CO-LEAD &amp; HUAWEI</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- ZONE 5: THE JOURNEY — NEON-GOLD TUNNEL FLY-THROUGH                      -->
+  <!-- ======================================================================= -->
+  <section id="zone-5" class="zone-layer">
+    <div class="w-full max-w-6xl mx-auto interactive-el">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+        <div>
+          <span class="micro-label block mb-1.5">05 / LUMINOUS PORTAL TIMELINE</span>
+          <h2 class="font-editorial text-4xl sm:text-5xl font-light text-[#f3e7cf]">
+            The <span class="italic text-[#d4af37]">Journey</span>
+          </h2>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="journey-prev-btn" class="px-3.5 py-1.5 rounded-full border border-[#d4af37]/30 bg-[#080a10]/80 hover:border-[#d4af37] text-xs font-mono-code text-[#f3e7cf] cursor-pointer">&#8592; Prev</button>
+          <button id="journey-next-btn" class="px-3.5 py-1.5 rounded-full border border-[#d4af37]/30 bg-[#080a10]/80 hover:border-[#d4af37] text-xs font-mono-code text-[#f3e7cf] cursor-pointer">Next &#8594;</button>
+        </div>
+      </div>
+
+      <div class="obsidian-glass rounded-2xl p-6 sm:p-10 relative overflow-hidden">
+        <div class="absolute inset-3.5 rounded-xl border border-[#d4af37]/25 pointer-events-none"></div>
+
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-7 space-y-3">
+            <div class="flex items-center gap-3">
+              <span id="j-step" class="micro-label">07 / 07 &bull; CAMPUS LEADERSHIP</span>
+              <span id="j-period" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono-code bg-[#d4af37]/20 text-[#f3e7cf] border border-[#d4af37]/40">Nov 2026 &ndash; Present</span>
+            </div>
+            <div id="j-year" class="font-cinzel text-3xl sm:text-5xl text-[#d4af37]">2026 &ndash; Present</div>
+            <h3 id="j-title" class="font-editorial text-2xl sm:text-4xl text-[#f3e7cf]">Co-Lead Web Development</h3>
+            <p id="j-org" class="text-sm font-medium text-[#e2e8f0]">Google Developer Groups on Campus (GDGOC) &mdash; LGU</p>
+            <p id="j-desc" class="text-xs sm:text-sm text-[#e2e8f0]/75 leading-relaxed font-light">
+              Leading web engineering initiatives, workshops, and full-stack community projects at Lahore Garrison University.
+            </p>
+          </div>
+
+          <div id="j-rail" class="lg:col-span-5 space-y-1.5 border-t lg:border-t-0 lg:border-l border-[#d4af37]/20 pt-4 lg:pt-0 lg:pl-5"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- ZONE 6: CERTIFICATIONS 3D ARC CAROUSEL (ALL 19 VERIFIED CREDENTIALS)    -->
+  <!-- ======================================================================= -->
+  <section id="zone-6" class="zone-layer">
+    <div class="w-full max-w-7xl mx-auto interactive-el">
+      <div class="text-center max-w-2xl mx-auto mb-6">
+        <span class="micro-label block mb-1.5">06 / VERIFIED CREDENTIALS (19)</span>
+        <h2 class="font-editorial text-4xl sm:text-6xl font-light text-[#f3e7cf]">
+          Licenses &amp; <span class="italic text-[#d4af37]">Certifications</span>
+        </h2>
+        <p class="text-xs text-[#e2e8f0]/65 mt-2">
+          Drag or scroll horizontally through all 19 credentials from Huawei, NASA, Anthropic Claude, Coursera, DigiSkills &amp; FBISE.
+        </p>
+      </div>
+
+      <div id="certs-arc-container" class="cert-arc-track"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- ZONE 7: LUNAR HORIZON CONTACT (LOWERCASE EMAIL + LINKEDIN, NO GITHUB)   -->
+  <!-- ======================================================================= -->
+  <section id="zone-7" class="zone-layer justify-between">
+    <div class="w-full max-w-6xl mx-auto my-auto interactive-el">
+      <span class="micro-label block mb-3">07 / LUNAR HORIZON &bull; CONTACT</span>
+      <h2 class="font-editorial text-4xl sm:text-6xl md:text-7xl font-light text-[#f3e7cf] max-w-3xl leading-[1.08]">
+        Ready to engineer <span class="italic text-[#d4af37]">next-generation</span> AI &amp; web systems.
+      </h2>
+
+      <p class="text-sm sm:text-base text-[#e2e8f0]/75 max-w-xl mt-4 font-light">
+        Based in Lahore, Pakistan. Open to AI/ML Engineering, Full-Stack MERN Architecture, and Global Research Collaborations.
+      </p>
+
+      <!-- Strictly Lowercase Email + LinkedIn (Zero GitHub links anywhere) -->
+      <div class="flex flex-wrap items-center gap-3.5 mt-8">
+        <a href="mailto:iconhere54@gmail.com" class="px-6 py-3 rounded-full bg-[#d4af37] text-[#030305] text-xs font-mono-code font-semibold tracking-wider hover:bg-[#f3e7cf] transition lowercase">
+          iconhere54@gmail.com
+        </a>
+
+        <button id="copy-email-btn" class="px-5 py-3 rounded-full border border-[#d4af37]/45 bg-[#080a10]/80 text-[#f3e7cf] text-xs font-mono-code tracking-wider hover:border-[#d4af37] transition cursor-pointer lowercase">
+          copy: iconhere54@gmail.com
+        </button>
+
+        <a href="https://www.linkedin.com/in/muhammad-abrar-azeem-53780a30b" target="_blank" rel="noopener noreferrer" class="px-6 py-3 rounded-full border border-[#3b82f6]/60 bg-[#3b82f6]/15 text-[#f3e7cf] text-xs font-mono-code uppercase tracking-wider hover:bg-[#3b82f6]/30 transition">
+          LinkedIn Profile &#8599;
+        </a>
+      </div>
+    </div>
+
+    <footer class="w-full max-w-7xl mx-auto pt-4 border-t border-[#d4af37]/20 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#e2e8f0]/60 interactive-el">
+      <div class="flex items-center gap-4">
+        <a href="mailto:iconhere54@gmail.com" class="hover:text-[#d4af37] transition lowercase">iconhere54@gmail.com</a>
+        <span>&bull;</span>
+        <a href="https://www.linkedin.com/in/muhammad-abrar-azeem-53780a30b" target="_blank" rel="noopener noreferrer" class="hover:text-[#d4af37] transition">LinkedIn</a>
+        <span>&bull;</span>
+        <span>Lahore, Pakistan</span>
+      </div>
+      <div class="font-mono-code text-[10px] tracking-widest text-[#d4af37]/85">
+        MUHAMMAD ABRAR AZEEM &bull; LGU 2023 &ndash; PRESENT
+      </div>
+    </footer>
+  </section>
+
+  <!-- Bottom Flight Progress Bar & Toast -->
+  <div id="flight-progress" class="flight-progress-bar" style="width: 12.5%;"></div>
+  <div id="hud-toast" class="fixed bottom-6 right-6 z-50 px-4 py-2 rounded-full border border-[#d4af37]/50 bg-[#080a10]/95 text-xs font-mono-code text-[#f3e7cf] opacity-0 pointer-events-none transition-opacity duration-300">
+    Copied iconhere54@gmail.com
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE VERIFIED DATASET (PROJECTS, SKILLS, JOURNEY, ALL 19 CERTS)
+    // =========================================================================
+    const PROJECTS_DATA = [
+      {
+        left: '01 • FORENSIC AI',
+        right: 'LLM + PADDLEOCR',
+        engine: 'Multimodal LLM + PaddleOCR',
+        metric: '99%',
+        subcat: 'AI ANOMALY & CONTRABAND VEHICLE DETECTION',
+        title: 'Nexus Sentinel',
+        desc: 'AI-driven anomaly and Non-Custom Paid (NCP) contraband vehicle detection system built for Pakistani marketplaces (Facebook & PakWheels), analyzing vehicle descriptions and images via PaddleOCR and LLM reasoning.',
+        tags: ['Python', 'PaddleOCR', 'Multimodal LLM', 'Computer Vision', 'Flask'],
+        rows: [
+          { k: 'PADDLEOCR PLATE & CHASSIS SCAN', v: 'VERIFIED EXTRACTION' },
+          { k: 'CONTRABAND / NCP RISK ENGINE', v: 'HIGH PRECISION' },
+          { k: 'TARGET MARKETPLACES', v: 'FACEBOOK & PAKWHEELS' }
+        ]
+      },
+      {
+        left: '02 • CRISIS RELIEF',
+        right: 'DISASTER AI',
+        engine: 'Vision Authenticity & Triage Pipeline',
+        metric: '97%',
+        subcat: 'FLOOD & EMERGENCY SOCIAL MEDIA VERIFICATION',
+        title: 'CivicPulse',
+        desc: 'Emergency flood and disaster relief web application that filters flooded social media imagery to verify authentic ("Sahi") crisis photos, suppress misinformation, and coordinate rapid humanitarian aid dispatch.',
+        tags: ['React', 'Node.js', 'Multimodal Vision AI', 'Disaster Triage'],
+        rows: [
+          { k: 'AUTHENTIC ("SAHI") IMAGE FILTER', v: 'VERIFIED · 97.4%' },
+          { k: 'EMERGENCY AID COORDINATION', v: 'REAL-TIME DISPATCH' },
+          { k: 'FLOOD STREAM DEDUPLICATION', v: 'ACTIVE' }
+        ]
+      },
+      {
+        left: '03 • NASA SPACE APPS',
+        right: 'PROBLEM SOLVER',
+        engine: 'React + TypeScript + NASA Open Telemetry',
+        metric: '100%',
+        subcat: 'GLOBAL HACKATHON • NASA SPACE APPS CHALLENGE',
+        title: 'Seesaw Web App',
+        desc: 'Interactive scientific web application engineered for the NASA Space Apps Challenge (Problem Solver), transforming complex orbital and environmental open datasets into intuitive visual insights.',
+        tags: ['React', 'TypeScript', 'NASA Open Data', 'Interactive Analytics'],
+        rows: [
+          { k: 'NASA CHALLENGE RECOGNITION', v: 'PROBLEM SOLVER' },
+          { k: 'TELEMETRY VISUALIZATION', v: 'INTERACTIVE 60FPS' },
+          { k: 'DATA PIPELINE', v: 'VERIFIED OPEN API' }
+        ]
+      },
+      {
+        left: '04 • QATAR LOGISTICS',
+        right: 'MERN + AI',
+        engine: 'MongoDB • Express • React • Node + AI',
+        metric: '98%',
+        subcat: 'INTERNATIONAL SHIPMENT & CARGO STARTUP (QATAR)',
+        title: 'Al Azeem Movers',
+        desc: 'Full-stack MERN and AI-powered web application built for an international shipment and cargo movement startup in Qatar, featuring live freight tracking, automated quoting, and smart customer support.',
+        tags: ['MongoDB', 'Express.js', 'React', 'Node.js', 'AI Integration'],
+        rows: [
+          { k: 'QATAR & GCC CARGO OPERATIONS', v: 'LIVE TRACKING' },
+          { k: 'MODULAR NODE/EXPRESS BACKEND', v: 'PRODUCTION READY' },
+          { k: 'AI CUSTOMER ASSISTANCE', v: 'INTEGRATED' }
+        ]
+      },
+      {
+        left: '05 • SPATIAL HCI',
+        right: 'GESTURE 3D',
+        engine: 'Hand-Landmark Computer Vision + WebGL',
+        metric: '60FPS',
+        subcat: 'TOUCHLESS HAND-CONTROLLED 3D PRESENTATION ENGINE',
+        title: '3D Slides Presentator',
+        desc: 'Top-notch hand-controlled, gesture-driven 3D slides presentation system allowing presenters to navigate, rotate, and transition spatial slides in mid-air using real-time webcam hand tracking.',
+        tags: ['Three.js', 'Computer Vision', 'Hand Tracking', 'JavaScript'],
+        rows: [
+          { k: 'TOUCHLESS HAND GESTURE CONTROL', v: 'SUB-20MS LATENCY' },
+          { k: 'SPATIAL 3D SLIDE TRANSITIONS', v: 'HARDWARE ACCEL' },
+          { k: 'ZERO-PERIPHERAL STAGE MODE', v: 'ACTIVE' }
+        ]
+      },
+      {
+        left: '06 • SMART HOME',
+        right: 'VIBE CODED',
+        engine: '100% AI-Prompted Full-Stack Architecture',
+        metric: '100%',
+        subcat: 'HOUSEHOLD & SMART HOME MANAGEMENT APP',
+        title: 'Ghar Ka Khayal App',
+        desc: 'Smart household and home management application crafted 100% through structured AI prompt engineering ("vibe coding"), streamlining daily family routines, utility logs, and home tasks.',
+        tags: ['React', 'Node.js', 'Vibe Coding', 'Prompt Engineering'],
+        rows: [
+          { k: 'BUILD METHODOLOGY', v: '100% VIBE CODED' },
+          { k: 'HOUSEHOLD TASK ORCHESTRATION', v: 'SMART SCHEDULER' },
+          { k: 'EXPERIENCE', v: 'MOBILE & DESKTOP' }
+        ]
+      },
+      {
+        left: '07 • LEGAL TECH',
+        right: 'MERN + RAG',
+        engine: 'Full-Stack MERN + Legal Document RAG',
+        metric: '96%',
+        subcat: 'INTELLIGENT LEGAL RESEARCH & CONTRACT ANALYSIS',
+        title: 'Legal AI Assistant',
+        desc: 'Intelligent legal research and document analysis platform built on the full-stack MERN architecture, enabling rapid statutory cross-referencing, clause extraction, and automated case summarization.',
+        tags: ['MongoDB', 'Express.js', 'React', 'Node.js', 'RAG', 'LangChain'],
+        rows: [
+          { k: 'STATUTORY CLAUSE ANALYSIS', v: 'SEMANTIC RAG' },
+          { k: 'FULL-STACK MERN PIPELINE', v: 'SCALABLE API' },
+          { k: 'DOCUMENT RISK SUMMARIZATION', v: 'AUTOMATED' }
+        ]
+      },
+      {
+        left: '08 • PREDICTIVE ML',
+        right: 'GRADIO + ML',
+        engine: 'Python • Scikit-Learn • Gradio Dashboard',
+        metric: '94%',
+        subcat: 'REAL-TIME BEHAVIORAL & PREDICTIVE ANALYTICS',
+        title: 'Lie Detector & ML Suite',
+        desc: 'Interactive user-facing ML dashboard designed and deployed with Gradio to enable seamless real-time behavioral data input, predictive pipeline execution, and live model visualization.',
+        tags: ['Python', 'Machine Learning', 'Gradio', 'Predictive Pipelines'],
+        rows: [
+          { k: 'REAL-TIME INFERENCE DASHBOARD', v: 'GRADIO DEPLOYED' },
+          { k: 'PREDICTIVE DATA PIPELINE', v: 'LIVE VISUALIZATION' },
+          { k: 'MODEL EVALUATION', v: 'MULTI-METRIC' }
+        ]
+      }
+    ];
+
+    const SKILLS_LIST = [
+      { name: 'MERN Stack', cat: 'backend' },
+      { name: 'Full-Stack Development', cat: 'backend' },
+      { name: 'Python', cat: 'backend' },
+      { name: 'TypeScript', cat: 'frontend' },
+      { name: 'Next.js', cat: 'frontend' },
+      { name: 'React', cat: 'frontend' },
+      { name: 'Three.js / WebGL', cat: 'frontend' },
+      { name: 'HTML / CSS', cat: 'frontend' },
+      { name: 'LangChain', cat: 'ai' },
+      { name: 'Retrieval-Augmented Generation (RAG)', cat: 'ai' },
+      { name: 'n8n Automation', cat: 'ai' },
+      { name: 'Machine Learning', cat: 'ai' },
+      { name: 'PaddleOCR', cat: 'ai' },
+      { name: 'Vibe Coding', cat: 'ai' },
+      { name: 'Node.js & Express.js', cat: 'backend' },
+      { name: 'SQL Server Management Studio', cat: 'data' },
+      { name: 'MongoDB', cat: 'data' },
+      { name: 'PostgreSQL', cat: 'data' },
+      { name: 'Object-Oriented Programming (OOP)', cat: 'core' },
+      { name: 'Assembly Language', cat: 'core' },
+      { name: 'SQA & Software Architectures', cat: 'core' },
+      { name: 'Ubuntu Linux', cat: 'core' },
+      { name: 'Git & GitHub', cat: 'core' },
+      { name: 'NI Multisim', cat: 'core' },
+      { name: 'Professional Video Editing', cat: 'core' },
+      { name: 'Microsoft Office', cat: 'core' }
+    ];
+
+    const JOURNEY_STEPS = [
+      {
+        step: '07 / 07 • CAMPUS LEADERSHIP',
+        period: 'Nov 2026 – Present',
+        year: '2026 – Present',
+        title: 'Co-Lead Web Development',
+        org: 'Google Developer Groups on Campus (GDGOC) — Lahore Garrison University',
+        desc: 'Leading web development initiatives, technical workshops, and community software builds at GDGOC LGU.'
+      },
+      {
+        step: '06 / 07 • AI INTERNSHIP',
+        period: 'Jul 2026 – Aug 2026',
+        year: '2026',
+        title: 'Backend AI Engineering Intern',
+        org: 'FlyRank AI · Remote',
+        desc: 'Built scalable AI-driven backend workflows and full-stack product features in a remote engineering environment.'
+      },
+      {
+        step: '05 / 07 • FULL-STACK INTERNSHIP',
+        period: 'Jul 2025 – Sep 2025',
+        year: '2025',
+        title: 'Full Stack Development Intern',
+        org: 'Lookin Technologies Pvt Ltd · Lahore, Pakistan',
+        desc: 'Gained intensive hands-on engineering experience focusing primarily on Full-Stack MERN development.'
+      },
+      {
+        step: '04 / 07 • CIVIC VOLUNTEER',
+        period: 'Sep 2024 – Mar 2025',
+        year: '2024 – 2025',
+        title: 'Volunteer of Police / Friends in Policing',
+        org: 'Punjab Police Pakistan · Lahore',
+        desc: 'Contributed to community engagement and public service initiatives with Punjab Police.'
+      },
+      {
+        step: '03 / 07 • UNDERGRADUATE DEGREE',
+        period: '2023 – Present',
+        year: '2023 – Present',
+        title: 'BS in Software Engineering',
+        org: 'Lahore Garrison University (Roll No: Fa-2023/BS-SE/187)',
+        desc: 'Final Year Software Engineering UnderGrad achieving up to 3.63 SGPA across core AI, Web Engineering, InfoSec, and Software Architecture courses.'
+      },
+      {
+        step: '02 / 07 • INTERMEDIATE',
+        period: '2020 – 2022',
+        year: '2020 – 2022',
+        title: 'ICS (Intermediate in Computer Science)',
+        org: 'Garrison College for Boys',
+        desc: 'Completed Higher Secondary education specializing in Computer Science and Mathematics.'
+      },
+      {
+        step: '01 / 07 • MATRICULATION',
+        period: '2018 – 2020',
+        year: '2018 – 2020',
+        title: 'Matriculation (Merit Certificate Holder)',
+        org: 'APSACS, Rahim Yar Khan · FBISE Islamabad',
+        desc: 'Awarded FBISE Merit Certificate in Class 9 for academic excellence.'
+      }
+    ];
+
+    // ALL 19 Certifications from LinkedIn screenshots & CV (AWS Cloud Level 1 strictly excluded)
+    const ALL_CERTIFICATIONS = [
+      {
+        featured: true,
+        tag: 'HUAWEI CERTIFIED • FEATURED',
+        title: 'HCAI (Huawei Certified AI)',
+        issuer: 'Huawei',
+        date: 'Issued Dec 2026 · Expires Dec 2029',
+        id: 'Credential ID: 010102001623810462213192800'
+      },
+      {
+        featured: false,
+        tag: 'NASA CHALLENGE',
+        title: 'NASA Space Apps Challenge - Participant (Problem Solver)',
+        issuer: 'NASA — National Aeronautics and Space Administration',
+        date: 'Issued Nov 2026',
+        id: 'Seesaw Web Application'
+      },
+      {
+        featured: false,
+        tag: 'COURSERA • GOOGLE',
+        title: 'AI Fundamentals',
+        issuer: 'Coursera',
+        date: 'Issued Sep 2026',
+        id: 'Verified Certificate'
+      },
+      {
+        featured: false,
+        tag: 'COURSERA',
+        title: 'AI for Data Analytics',
+        issuer: 'Coursera',
+        date: 'Issued Aug 2026',
+        id: 'Verified Certificate'
+      },
+      {
+        featured: false,
+        tag: 'COURSERA',
+        title: 'AI for Brainstorming and Planning',
+        issuer: 'Coursera',
+        date: 'Issued 2026',
+        id: 'Verified Certificate'
+      },
+      {
+        featured: false,
+        tag: 'COURSERA',
+        title: 'Crash Course on Python',
+        issuer: 'Coursera',
+        date: 'Issued Jul 2026',
+        id: 'Verified Certificate'
+      },
+      {
+        featured: false,
+        tag: 'DIGISKILLS.PK',
+        title: 'Web Development with MERN',
+        issuer: 'DigiSkills.pk',
+        date: 'Issued Jul 2026 · Oct 2026',
+        id: 'Full-Stack MERN Track'
+      },
+      {
+        featured: false,
+        tag: 'ANTHROPIC ACADEMY',
+        title: 'AI Fluency: Framework and Foundations',
+        issuer: 'Claude AI / Anthropic',
+        date: 'Issued Jul 2026',
+        id: 'Verified Credential'
+      },
+      {
+        featured: false,
+        tag: 'ANTHROPIC ACADEMY',
+        title: 'Claude 101',
+        issuer: 'Claude AI / Anthropic',
+        date: 'Issued Jul 2026',
+        id: 'Verified Credential'
+      },
+      {
+        featured: false,
+        tag: 'ANTHROPIC ACADEMY',
+        title: 'Introduction to Claude Cowork',
+        issuer: 'Claude AI / Anthropic',
+        date: 'Issued Jul 2026',
+        id: 'Verified Credential'
+      },
+      {
+        featured: false,
+        tag: 'ANTHROPIC ACADEMY',
+        title: 'AI Capabilities and Limitations',
+        issuer: 'Claude AI / Anthropic',
+        date: 'Issued Jul 2026',
+        id: 'Verified Credential'
+      },
+      {
+        featured: false,
+        tag: 'ANTHROPIC ACADEMY',
+        title: 'AI Fluency for Students',
+        issuer: 'Claude AI / Anthropic',
+        date: 'Issued Aug 2026',
+        id: 'Verified Credential'
+      },
+      {
+        featured: false,
+        tag: 'ANTHROPIC ACADEMY',
+        title: 'AI Fluency for Small Businesses',
+        issuer: 'Claude AI / Anthropic',
+        date: 'Issued Aug 2026',
+        id: 'Verified Credential'
+      },
+      {
+        featured: false,
+        tag: 'INNOVISTA',
+        title: 'Machine Learning Course',
+        issuer: 'Innovista Easy Learning',
+        date: 'Issued Jul 2026',
+        id: 'Machine Learning Certification'
+      },
+      {
+        featured: false,
+        tag: 'UNIVERSITY TECH EVENT',
+        title: 'TechRaaz — Tech Event',
+        issuer: 'Lahore Garrison University',
+        date: 'Verified Participation',
+        id: 'LGU TechRaaz'
+      },
+      {
+        featured: false,
+        tag: 'CIVIC HONORS',
+        title: 'Friends in Policing',
+        issuer: 'Punjab Police',
+        date: 'Issued Aug 2024',
+        id: 'Community Policing'
+      },
+      {
+        featured: false,
+        tag: 'PRODUCTIVITY',
+        title: 'Gmail - A Complete Guide',
+        issuer: 'DisasterReady',
+        date: 'Issued Aug 2024',
+        id: 'Beginner to Complete Guide'
+      },
+      {
+        featured: false,
+        tag: 'FEDERAL BOARD MERIT',
+        title: 'Merit Certificate - Class 9',
+        issuer: 'Federal Board of Intermediate and Secondary Education, Islamabad',
+        date: 'Issued Feb 2020',
+        id: 'APSACS Merit Distinction'
+      },
+      {
+        featured: false,
+        tag: 'INTERNATIONAL CONTEST',
+        title: 'International Bebras Informatics Competition - Class 6',
+        issuer: 'International Bebras Community',
+        date: 'Issued Sep 2017',
+        id: 'Computational Thinking'
+      }
+    ];
+
+    // =========================================================================
+    // 2. INTERACTIVE UI STATE & RENDERERS
+    // =========================================================================
+    let activeZone = 0;
+    const TOTAL_ZONES = 8;
+    let activeProjectIndex = 0;
+    let activeJourneyIndex = 0;
+
+    function triggerToast(text) {
+      const toast = document.getElementById('hud-toast');
+      toast.textContent = text;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // Copy lowercase email
+    document.getElementById('copy-email-btn').addEventListener('click', () => {
+      const ta = document.createElement('textarea');
+      ta.value = 'iconhere54@gmail.com';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        triggerToast('Copied iconhere54@gmail.com');
+      } catch (err) {
+        triggerToast('iconhere54@gmail.com');
+      }
+      document.body.removeChild(ta);
+    });
+
+    // Instant Portrait Upload Preview
+    document.getElementById('portrait-file-input').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = document.getElementById('hero-portrait-img');
+        const fallback = document.getElementById('portrait-fallback');
+        img.src = ev.target.result;
+        img.style.display = 'block';
+        fallback.classList.add('hidden');
+        triggerToast('Portrait updated in 3D space');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Render Project Monolith
+    function updateProjectMonolith(index) {
+      activeProjectIndex = (index + PROJECTS_DATA.length) % PROJECTS_DATA.length;
+      const p = PROJECTS_DATA[activeProjectIndex];
+      document.getElementById('monolith-counter').textContent = `${String(activeProjectIndex + 1).padStart(2, '0')} / ${String(PROJECTS_DATA.length).padStart(2, '0')}`;
+      document.getElementById('mono-tag-left').textContent = p.left;
+      document.getElementById('mono-tag-right').textContent = p.right;
+      document.getElementById('mono-engine').textContent = p.engine;
+      document.getElementById('mono-metric').textContent = p.metric;
+      document.getElementById('proj-subcat').textContent = p.subcat;
+      document.getElementById('proj-heading').textContent = p.title;
+      document.getElementById('proj-body').textContent = p.desc;
+
+      document.getElementById('mono-telemetry').innerHTML = p.rows.map((r, idx) => `
+        <div class="p-2.5 rounded-lg bg-[#05060a]/85 border border-[#d4af37]/15 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-mono-code text-[9px] text-[#d4af37]/80">${r.k}</div>
+            <div class="font-mono-code text-xs text-[#f3e7cf] mt-0.5">${r.v}</div>
+          </div>
+          <span class="w-2 h-2 rounded-full ${idx === 0 ? 'bg-[#d4af37] shadow-[0_0_8px_#d4af37]' : 'bg-[#3b82f6]/60'}"></span>
+        </div>
+      `).join('');
+
+      document.getElementById('proj-stack-chips').innerHTML = p.tags.map(t => `<span class="star-chip">${t}</span>`).join('');
+
+      document.getElementById('proj-selector-pills').innerHTML = PROJECTS_DATA.map((item, i) => `
+        <button onclick="updateProjectMonolith(${i})" class="px-2.5 py-1 rounded-full text-[10px] font-mono-code transition cursor-pointer ${
+          i === activeProjectIndex
+            ? 'bg-[#d4af37] text-[#030305] font-semibold'
+            : 'border border-[#d4af37]/25 bg-[#080a10]/70 text-[#e2e8f0]/75 hover:border-[#d4af37]'
+        }">
+          ${String(i + 1).padStart(2, '0')}. ${item.title}
+        </button>
+      `).join('');
+
+      const card = document.getElementById('project-monolith-card');
+      card.style.transform = 'perspective(900px) rotateY(-8deg) rotateX(3deg) scale(0.97)';
+      setTimeout(() => {
+        card.style.transform = 'perspective(900px) rotateY(0deg) rotateX(0deg) scale(1)';
+      }, 180);
+    }
+
+    document.getElementById('monolith-prev').addEventListener('click', () => updateProjectMonolith(activeProjectIndex - 1));
+    document.getElementById('monolith-next').addEventListener('click', () => updateProjectMonolith(activeProjectIndex + 1));
+
+    // Render Toolkit Nodes
+    function updateToolkit(filter = 'all') {
+      const items = filter === 'all' ? SKILLS_LIST : SKILLS_LIST.filter(s => s.cat === filter);
+      document.getElementById('toolkit-count-badge').textContent = `${items.length} NODES ACTIVE`;
+      document.getElementById('toolkit-nodes-wrap').innerHTML = SKILLS_LIST.map(s => {
+        const isMatch = filter === 'all' || s.cat === filter;
+        return `
+          <span class="star-chip ${isMatch && filter !== 'all' ? 'highlighted' : ''} ${!isMatch ? 'opacity-30' : ''}">
+            ${s.name}
+          </span>
+        `;
+      }).join('');
+    }
+
+    document.querySelectorAll('.toolkit-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.toolkit-filter-btn').forEach(b => {
+          b.classList.remove('text-[#d4af37]', 'font-medium');
+          b.classList.add('text-[#e2e8f0]/65');
+        });
+        btn.classList.add('text-[#d4af37]', 'font-medium');
+        btn.classList.remove('text-[#e2e8f0]/65');
+        updateToolkit(btn.dataset.filter);
+      });
+    });
+
+    // Render Journey Timeline
+    function updateJourney(index) {
+      activeJourneyIndex = (index + JOURNEY_STEPS.length) % JOURNEY_STEPS.length;
+      const item = JOURNEY_STEPS[activeJourneyIndex];
+      document.getElementById('j-step').textContent = item.step;
+      document.getElementById('j-period').textContent = item.period;
+      document.getElementById('j-year').textContent = item.year;
+      document.getElementById('j-title').textContent = item.title;
+      document.getElementById('j-org').textContent = item.org;
+      document.getElementById('j-desc').textContent = item.desc;
+
+      document.getElementById('j-rail').innerHTML = JOURNEY_STEPS.map((st, idx) => `
+        <button onclick="updateJourney(${idx})" class="w-full text-left px-3 py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-between ${
+          idx === activeJourneyIndex
+            ? 'bg-[#d4af37]/18 border border-[#d4af37]/45 text-[#f3e7cf] font-medium'
+            : 'text-[#e2e8f0]/55 hover:text-[#f3e7cf]'
+        }">
+          <span class="truncate pr-2">${st.title}</span>
+          <span class="font-mono-code text-[10px] text-[#d4af37]">${st.year}</span>
+        </button>
+      `).join('');
+    }
+
+    document.getElementById('journey-prev-btn').addEventListener('click', () => updateJourney(activeJourneyIndex - 1));
+    document.getElementById('journey-next-btn').addEventListener('click', () => updateJourney(activeJourneyIndex + 1));
+
+    // Render All 19 Certifications
+    function renderAllCertifications() {
+      const wrap = document.getElementById('certs-arc-container');
+      wrap.innerHTML = ALL_CERTIFICATIONS.map(c => `
+        <div class="cert-card-3d ${c.featured ? 'huawei-gold' : ''} flex flex-col justify-between min-h-[235px]">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="micro-label text-[9px] ${c.featured ? 'text-[#f3e7cf]' : 'text-[#d4af37]'}">${c.tag}</span>
+              ${c.featured ? '<span class="w-2 h-2 rounded-full bg-[#d4af37] shadow-[0_0_10px_#d4af37]"></span>' : ''}
+            </div>
+            <h3 class="font-editorial text-xl sm:text-2xl text-[#f3e7cf] leading-snug">
+              ${c.title}
+            </h3>
+            <p class="text-xs text-[#e2e8f0]/75 mt-2 font-light">
+              ${c.issuer}
+            </p>
+          </div>
+          <div class="pt-3.5 mt-5 border-t border-[#d4af37]/15">
+            <div class="font-mono-code text-[10px] text-[#d4af37]">${c.date}</div>
+            <div class="font-mono-code text-[9px] text-[#e2e8f0]/55 mt-1 truncate">${c.id}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    updateProjectMonolith(0);
+    updateToolkit('all');
+    updateJourney(0);
+    renderAllCertifications();
+
+    // =========================================================================
+    // 3. CONTINUOUS 3D CAMERA FLY-THROUGH NAVIGATION CONTROLLER
+    // =========================================================================
+    let isTransitioning = false;
+
+    function flyToZone(targetIdx) {
+      const clamped = Math.max(0, Math.min(TOTAL_ZONES - 1, targetIdx));
+      if (clamped === activeZone) return;
+      activeZone = clamped;
+
+      document.querySelectorAll('.zone-layer').forEach((layer, idx) => {
+        if (idx === activeZone) {
+          layer.classList.add('active');
+        } else {
+          layer.classList.remove('active');
+        }
+      });
+
+      document.querySelectorAll('.nav-pill-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.zone) === activeZone);
+      });
+
+      const pct = ((activeZone + 1) / TOTAL_ZONES) * 100;
+      document.getElementById('flight-progress').style.width = `${pct}%`;
+
+      isTransitioning = true;
+      setTimeout(() => { isTransitioning = false; }, 680);
+    }
+
+    // Wheel / Trackpad Fly-Through
+    window.addEventListener('wheel', (e) => {
+      // Allow horizontal scrolling inside certifications carousel without triggering zone jump
+      if (e.target.closest('#certs-arc-container') && Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (isTransitioning) return;
+      if (Math.abs(e.deltaY) < 18) return;
+      if (e.deltaY > 0) {
+        flyToZone(activeZone + 1);
+      } else {
+        flyToZone(activeZone - 1);
+      }
+    }, { passive: true });
+
+    // Keyboard Arrow Navigation
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        flyToZone(activeZone + 1);
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        flyToZone(activeZone - 1);
+      } else if (activeZone === 2 && e.key === 'ArrowRight') {
+        updateProjectMonolith(activeProjectIndex + 1);
+      } else if (activeZone === 2 && e.key === 'ArrowLeft') {
+        updateProjectMonolith(activeProjectIndex - 1);
+      }
+    });
+
+    // Touch Swipe Navigation for Mobile
+    let touchStartY = 0;
+    let touchStartX = 0;
+    window.addEventListener('touchstart', (e) => {
+      touchStartY = e.touches[0].clientY;
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+
+    window.addEventListener('touchend', (e) => {
+      if (e.target.closest('#certs-arc-container')) return;
+      const dy = touchStartY - e.changedTouches[0].clientY;
+      const dx = touchStartX - e.changedTouches[0].clientX;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 42 && !isTransitioning) {
+        if (dy > 0) flyToZone(activeZone + 1);
+        else flyToZone(activeZone - 1);
+      }
+    }, { passive: true });
+
+    // =========================================================================
+    // 4. THREE.JS 3D COSMIC TERRAIN, PARTICLE MORPH, ECLIPSE, GEODESIC WEB,
+    //    NEON TUNNEL FRAMES & PROCEDURAL LUNAR HORIZON
+    // =========================================================================
+    window.addEventListener('load', () => {
+      const canvas = document.getElementById('universe-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x030305, 0.02);
+
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 260);
+      camera.position.set(0, 1.4, 18);
+
+      // Lights
+      scene.add(new THREE.AmbientLight(0xd4af37, 0.35));
+      const keyLight = new THREE.PointLight(0xf3e7cf, 2.0, 90);
+      keyLight.position.set(4, 10, 14);
+      scene.add(keyLight);
+
+      const royalRimLight = new THREE.PointLight(0x3b82f6, 1.1, 80);
+      royalRimLight.position.set(-10, 5, -18);
+      scene.add(royalRimLight);
+
+      // -----------------------------------------------------------------------
+      // A. STARFIELD SKYBOX
+      // -----------------------------------------------------------------------
+      const starGeo = new THREE.BufferGeometry();
+      const starCount = 2200;
+      const starCoords = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        starCoords[i * 3] = (Math.random() - 0.5) * 160;
+        starCoords[i * 3 + 1] = (Math.random() - 0.1) * 90;
+        starCoords[i * 3 + 2] = (Math.random() - 0.35) * 180;
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starCoords, 3));
+      const starMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.15, transparent: true, opacity: 0.78 });
+      const stars = new THREE.Points(starGeo, starMat);
+      scene.add(stars);
+
+      // -----------------------------------------------------------------------
+      // B. DARK LUNAR TERRAIN & VOLUMETRIC DRIFTING MIST CLOUDS
+      // -----------------------------------------------------------------------
+      const terrainGeo = new THREE.PlaneGeometry(160, 220, 64, 64);
+      const posArr = terrainGeo.attributes.position.array;
+      for (let i = 0; i < posArr.length; i += 3) {
+        const x = posArr[i];
+        const y = posArr[i + 1];
+        posArr[i + 2] = Math.sin(x * 0.14) * Math.cos(y * 0.12) * 0.65 + (Math.random() - 0.5) * 0.18;
+      }
+      terrainGeo.computeVertexNormals();
+      const terrainMat = new THREE.MeshStandardMaterial({
+        color: 0x0b0d14,
+        roughness: 0.92,
+        metalness: 0.15
+      });
+      const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+      terrain.rotation.x = -Math.PI / 2;
+      terrain.position.set(0, -3.5, -45);
+      scene.add(terrain);
+
+      function buildMistTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 125);
+        g.addColorStop(0, 'rgba(212, 175, 55, 0.18)');
+        g.addColorStop(0.5, 'rgba(148, 163, 184, 0.08)');
+        g.addColorStop(1, 'rgba(3, 3, 5, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const mistTex = buildMistTexture();
+      const mistPlanes = [];
+      const mistGeo = new THREE.PlaneGeometry(24, 12);
+      for (let i = 0; i < 34; i++) {
+        const mMat = new THREE.MeshBasicMaterial({
+          map: mistTex,
+          transparent: true,
+          opacity: 0.34,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const m = new THREE.Mesh(mistGeo, mMat);
+        m.position.set((Math.random() - 0.5) * 65, -2.9 + (Math.random() - 0.5) * 1.1, 12 - i * 3.5);
+        m.rotation.x = -Math.PI * 0.44;
+        m.rotation.z = Math.random() * Math.PI * 2;
+        scene.add(m);
+        mistPlanes.push({ mesh: m, rotSpeed: (Math.random() * 0.004 + 0.001) * (Math.random() > 0.5 ? 1 : -1) });
+      }
+
+      // -----------------------------------------------------------------------
+      // C. HERO 3D PARTICLE TYPOGRAPHY ('PORTFOLIO' -> 'ABRAR AZEEM')
+      // -----------------------------------------------------------------------
+      const pCount = 3800;
+      const pGeo = new THREE.BufferGeometry();
+      const pCurrent = new Float32Array(pCount * 3);
+      const pTarget = new Float32Array(pCount * 3);
+
+      for (let i = 0; i < pCount; i++) {
+        pCurrent[i * 3] = (Math.random() - 0.5) * 32;
+        pCurrent[i * 3 + 1] = (Math.random() - 0.5) * 16 + 2;
+        pCurrent[i * 3 + 2] = (Math.random() - 0.5) * 14;
+      }
+
+      function morphParticlesToWord(word) {
+        const off = document.createElement('canvas');
+        off.width = 1280;
+        off.height = 300;
+        const ctx = off.getContext('2d');
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, off.width, off.height);
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const fSize = word.length > 9 ? 136 : 178;
+        ctx.font = `700 ${fSize}px "Cinzel", serif`;
+        ctx.fillText(word, off.width / 2, off.height / 2);
+
+        const data = ctx.getImageData(0, 0, off.width, off.height).data;
+        const points = [];
+        for (let y = 0; y < off.height; y += 3) {
+          for (let x = 0; x < off.width; x += 3) {
+            if (data[(y * off.width + x) * 4] > 140) {
+              points.push({
+                x: (x / off.width - 0.5) * 22,
+                y: (0.5 - y / off.height) * 5.2 + 2.5,
+                z: (Math.random() - 0.5) * 0.6
+              });
+            }
+          }
+        }
+        for (let i = 0; i < pCount; i++) {
+          const pt = points[i % points.length] || { x: 0, y: 2.5, z: 0 };
+          pTarget[i * 3] = pt.x + (Math.random() - 0.5) * 0.08;
+          pTarget[i * 3 + 1] = pt.y + (Math.random() - 0.5) * 0.08;
+          pTarget[i * 3 + 2] = pt.z;
+        }
+      }
+
+      let currentMorphWord = 'PORTFOLIO';
+      document.getElementById('morph-word-indicator').textContent = 'PORTFOLIO';
+      morphParticlesToWord('PORTFOLIO');
+
+      setTimeout(() => {
+        currentMorphWord = 'ABRAR AZEEM';
+        document.getElementById('morph-word-indicator').textContent = 'ABRAR AZEEM';
+        morphParticlesToWord('ABRAR AZEEM');
+      }, 2100);
+
+      document.getElementById('replay-morph-btn').addEventListener('click', () => {
+        currentMorphWord = currentMorphWord === 'ABRAR AZEEM' ? 'PORTFOLIO' : 'ABRAR AZEEM';
+        document.getElementById('morph-word-indicator').textContent = currentMorphWord;
+        morphParticlesToWord(currentMorphWord);
+      });
+
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pCurrent, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: 0xf3e7cf,
+        size: 0.085,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending
+      });
+      const particleWordMesh = new THREE.Points(pGeo, pMat);
+      scene.add(particleWordMesh);
+
+      // -----------------------------------------------------------------------
+      // D. ZONE 1: GOLDEN ECLIPSE RING AT Z = -12
+      // -----------------------------------------------------------------------
+      const eclipseGroup = new THREE.Group();
+      eclipseGroup.position.set(0, 1.5, -14);
+      const eclipseRing = new THREE.Mesh(
+        new THREE.RingGeometry(4.4, 4.56, 128),
+        new THREE.MeshBasicMaterial({ color: 0xd4af37, side: THREE.DoubleSide, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+      );
+      eclipseGroup.add(eclipseRing);
+      scene.add(eclipseGroup);
+
+      // -----------------------------------------------------------------------
+      // E. ZONE 3: GEODESIC ICOSAHEDRON CONSTELLATION AT Z = -46
+      // -----------------------------------------------------------------------
+      const geoGroup = new THREE.Group();
+      geoGroup.position.set(4.5, 1.0, -46);
+      const icoGeom = new THREE.IcosahedronGeometry(2.8, 1);
+      geoGroup.add(new THREE.Mesh(icoGeom, new THREE.MeshBasicMaterial({ color: 0xd4af37, wireframe: true, transparent: true, opacity: 0.32 })));
+      geoGroup.add(new THREE.Points(icoGeom, new THREE.PointsMaterial({ color: 0xf3e7cf, size: 0.16 })));
+      scene.add(geoGroup);
+
+      // -----------------------------------------------------------------------
+      // F. ZONE 5: NEON-GOLD TUNNEL PORTAL FRAMES AT Z = -76
+      // -----------------------------------------------------------------------
+      const tunnelGroup = new THREE.Group();
+      tunnelGroup.position.set(0, 1.0, -76);
+      for (let i = 0; i < 6; i++) {
+        const s = 1 - i * 0.14;
+        const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(9 * s, 5.6 * s, 0.05));
+        const frame = new THREE.LineSegments(
+          edges,
+          new THREE.LineBasicMaterial({ color: 0xd4af37, transparent: true, opacity: 0.45 - i * 0.05 })
+        );
+        frame.position.z = -i * 3.2;
+        tunnelGroup.add(frame);
+      }
+      scene.add(tunnelGroup);
+
+      // -----------------------------------------------------------------------
+      // G. ZONE 7: PROCEDURAL TEXTURED LUNAR HORIZON SPHERE AT Z = -108
+      // -----------------------------------------------------------------------
+      function createProceduralMoonTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#c8bca6';
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 240; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 256;
+          const r = Math.random() * 14 + 2;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(65, 58, 48, ${Math.random() * 0.25})`;
+          ctx.fill();
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      const moonMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(3.4, 48, 48),
+        new THREE.MeshStandardMaterial({
+          map: createProceduralMoonTexture(),
+          roughness: 0.88,
+          metalness: 0.08
+        })
+      );
+      moonMesh.position.set(4.8, 1.4, -108);
+      scene.add(moonMesh);
+
+      // -----------------------------------------------------------------------
+      // H. CAMERA WAYPOINTS PER ZONE & RENDER LOOP
+      // -----------------------------------------------------------------------
+      const ZONE_CAMERAS = [
+        { x: 0, y: 1.4, z: 18, lookZ: 0 },     // Zone 0: Hero
+        { x: 0, y: 1.5, z: -2, lookZ: -16 },   // Zone 1: Golden Eclipse
+        { x: -0.6, y: 1.3, z: -22, lookZ: -36 }, // Zone 2: Project Monoliths
+        { x: 0.8, y: 1.2, z: -36, lookZ: -50 },  // Zone 3: Geodesic Toolkit
+        { x: 0, y: 1.4, z: -52, lookZ: -66 },    // Zone 4: Pillars
+        { x: 0, y: 1.1, z: -66, lookZ: -86 },    // Zone 5: Neon Tunnel
+        { x: 0, y: 1.3, z: -84, lookZ: -98 },    // Zone 6: Certifications Arc
+        { x: 0.6, y: 1.4, z: -96, lookZ: -112 }  // Zone 7: Lunar Horizon
+      ];
+
+      let mouseX = 0;
+      let mouseY = 0;
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+
+      function animateUniverse() {
+        requestAnimationFrame(animateUniverse);
+        const t = clock.getElapsedTime();
+
+        // Smoothly morph particle typography
+        const attr = pGeo.attributes.position;
+        for (let i = 0; i < pCount * 3; i += 3) {
+          attr.array[i] += (pTarget[i] - attr.array[i]) * 0.055;
+          attr.array[i + 1] += (pTarget[i + 1] - attr.array[i + 1]) * 0.055;
+          attr.array[i + 2] += (pTarget[i + 2] - attr.array[i + 2]) * 0.055;
+        }
+        attr.needsUpdate = true;
+
+        // Drift cosmic mist & rotate 3D props
+        mistPlanes.forEach(m => { m.mesh.rotation.z += m.rotSpeed; });
+        stars.rotation.y = t * 0.008;
+        eclipseGroup.rotation.z = t * 0.06;
+        geoGroup.rotation.y = t * 0.22;
+        geoGroup.rotation.x = Math.sin(t * 0.35) * 0.2;
+        moonMesh.rotation.y = t * 0.07;
+
+        // Smooth 3D Spatial Camera Fly-Through
+        const targetCam = ZONE_CAMERAS[activeZone];
+        camera.position.x += (targetCam.x + mouseX * 0.75 - camera.position.x) * 0.045;
+        camera.position.y += (targetCam.y - mouseY * 0.45 - camera.position.y) * 0.045;
+        camera.position.z += (targetCam.z - camera.position.z) * 0.045;
+        camera.lookAt(targetCam.x * 0.5, 0.9, targetCam.lookZ);
+
+        renderer.render(scene, camera);
+      }
+
+      animateUniverse();
+    });
+  </script>
+</body>
+</html>
